@@ -25,22 +25,20 @@ function getCSRFToken() {
 // 3. Display messages in chat window
 
 function displayMessage(message, sender) {
-
     const messageContainer = document.createElement("div");
-    const messageText = document.createElement("p");
+    messageContainer.classList.add(sender + "-message");
 
-    messageText.textContent = message;
+    const messageContent = document.createElement("div");
 
-    if (sender === "user") {
-        messageContainer.classList.add("user-message");
+    if (sender === "assistant") {
+        const parsedHTML = marked.parse(message);
+        messageContent.innerHTML = DOMPurify.sanitize(parsedHTML);
     } else {
-        messageContainer.classList.add("assistant-message");
+        messageContent.textContent = message;
     }
 
-    messageContainer.appendChild(messageText);
+    messageContainer.appendChild(messageContent);
     chatMessages.appendChild(messageContainer);
-
-    // Scroll to latest message
 
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
