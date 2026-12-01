@@ -184,9 +184,16 @@ def extract_referenced_movie(user_message, conversation):
     }
     
     for reference, index in references.items():
-        if re.search(r"\b" + re.escape(reference) + r"\b", message):
+        pattern = r"\b" + re.escape(reference) + r"\b"
+        
+        if re.search(pattern, message):
             if index < len(movie_list):
-                return movie_list[index]
+                movie_record = movie_list[index]
+                
+                if isinstance(movie_record, dict):
+                    return movie_record.get("title")
+                
+                return movie_record
             
     return None
 
@@ -740,34 +747,102 @@ def remember_shown_movies(conversation, movies):
         conversation["last_shown_movies"] = []
         return
 
-    conversation["last_shown_movies"] = (
-        movies["title"]
-        .dropna()
-        .tolist()
-    )
+    shown_movies = []
+    
+    for rank, (_, movie) in enumerate(
+        movies.iterrows(),
+        start=1
+    ):
+        movie_record = {
+            "title": movie.get("title"),
+            "year": movie.get("release_year"),
+            "movie_id": movie.get("id"),
+            "rank": rank
+        }
+        
+        shown_movies.append(movie_record)
+        
+    conversation["last_shown_movies"] = shown_movies
 
 def detect_intent(user_message):
     message = user_message.casefold()
     
-    if any(word in message for word in [
-            "psychological horror",
-            "supernatural horror",
-            "slasher",
-            "found footage",
-            "horror movies"
-        ]):
-            return "recommend_by_genre"
+    # 1. Check genre requests first
+    if any(phrase in message for phrase in [
+        # Specific Horror Subgenres
+        "psychological horror",
+        "supernatural horror",
+        "slasher",
+        "found footage",
+        "body horror",
+        "folk horror",
+        "cosmic horror",
+        "zombie movie",
+        "zombie film",
+        "vampire movie",
+        "ghost movie",
+        "haunted house",
+        "monster movie",
+        "gore",
+        "paranormal",
         
+        # General Genre Phrasing
+        "horror movies",
+        "horror films",
+        "scary movies",
+        "scary films",
+        "creepy movies",
+        "terrifying movies",
+        "thriller movies",
+        "thrillers",
+        "mystery movies",
+        "sci-fi horror",
+        "horror comedy",
+        "dark comedy",
+        "in the horror genre",
+        "type of horror",
+        "kind of horror",
+        "best horror",
+        "top horror",
+        "good horror",
+        "scariest"
+    ]):
+        return "recommend_by_genre"
+
+# 2. Check similarity requests second (with generic words removed to prevent overlap)
     elif any(phrase in message for phrase in [
         "similar to",
         "something similar",
+        "anything similar",
+        "similar movies",
+        "similar films",
         "like that",
+        "like this",
+        "like this one",
+        "movies like",
+        "films like",
         "another movie like",
-        "recommend",
-        "recommendation",
-        "suggest"
+        "another film like",
+        "more like",
+        "same vibe",
+        "same feel",
+        "same style",
+        "in the same vein",
+        "if i liked",
+        "if i loved",
+        "what else should i watch",
+        "what to watch next",
+        "comparable to",
+        "reminds me of",
+        "alternatives to",
+        "recommend something like",
+        "recommend a similar",
+        "suggest something like",
+        "suggest a similar"
     ]):
         return "recommend_similar"
+
+
     
     elif any(phrase in message for phrase in [
         "tell me about",
@@ -778,7 +853,17 @@ def detect_intent(user_message):
         "who directed",
         "who is the director",
         "what is it about",
-        "its cast"
+        "its cast",
+        "explain its premise",
+        "what is its premise",
+        "what makes it scary",
+        "what makes it frightening",
+        "is it worth watching",
+        "tell me its story",
+        "what is its story",
+        "what is its plot",
+        "explain it",
+        "tell me more about that movie"
     ]):
         return "movie_information"
     
